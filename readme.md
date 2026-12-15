@@ -4,6 +4,14 @@
 
 This repository provides the features for the Light version of the WordPress plugin _Personio Integration_. The repository is used as a basis for deploying the plugin to the WordPress repository. It is not intended to run as a plugin as it is, even if that is possible for development.
 
+## AI assistants
+
+* `AGENTS.md` contains the instructions for AI coding agents working on this plugin.
+* `skills/` contains the skills for AI assistants of site operators. They are not part of the release zip.
+    * `personio-integration-light` is maintained in this repository.
+    * `personio-integration-pro` and `personio-integration-applications` are maintained in the repository of Personio Integration Pro and copied here with each Pro release. Do not edit them here.
+* Install them in an assistant, e.g.: `npx skills add threadi/wp-personio-integration-light`
+
 ## Responsive Disclosure
 
 We take security seriously. If you notice anything that could affect security, please send us a confidential message at [security@laolaweb.com](mailto:security@laolaweb.com).

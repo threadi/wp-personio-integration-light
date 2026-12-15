@@ -6,6 +6,7 @@
 
 - Added option to set the Personio API v2 credentials via the constants PERSONIO_INTEGRATION_LIGHT_CLIENT_ID and PERSONIO_INTEGRATION_LIGHT_API_SECRET
 - Added source of the Personio API v2 credentials to Site Health
+- Added skills for AI assistants of site operators and a hint for them in the settings for abilities
 
 ## [6.1.2] - 23.11.2026
 

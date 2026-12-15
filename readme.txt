@@ -79,6 +79,8 @@ The development repository is on [GitHub](https://github.com/threadi/wp-personio
 
 We also provide several [hooks](https://github.com/threadi/wp-personio-integration-light/blob/master/doc/hooks.md) as help for developers.
 
+Do you use an AI assistant (e.g. Claude, ChatGPT or Copilot) to manage your website? Give it our [skills for this plugin](https://github.com/threadi/wp-personio-integration-light/tree/master/skills): they explain setup, import, display and troubleshooting - also for Personio Integration Pro. Many assistants can install them with `npx skills add threadi/wp-personio-integration-light`.
+
 The Personio logo as part of all distributed icons is a trademark of [Personio SE & Co. KG](https://www.personio.com).
 
 Each release of this plugin will only be published if it fulfills the following conditions:

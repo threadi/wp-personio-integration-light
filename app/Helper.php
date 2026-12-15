@@ -837,6 +837,17 @@ class Helper {
 	}
 
 	/**
+	 * Return the URL of the skills for AI assistants of site operators.
+	 *
+	 * The skills for the Pro plugin are published there, too.
+	 *
+	 * @return string
+	 */
+	public static function get_skills_url(): string {
+		return 'https://github.com/threadi/wp-personio-integration-light/tree/master/skills';
+	}
+
+	/**
 	 * Return URL for shortcode documentation.
 	 *
 	 * @return string

@@ -449,6 +449,10 @@ class Abilities_Settings {
 		$html .= '<li><em>' . esc_html__( 'Change the list of positions so it shows a filter for the office above the positions.', 'personio-integration-light' ) . '</em></li>';
 		$html .= '</ul>';
 
+		// add the hint for the skills, which help the application to use this plugin.
+		/* translators: %1$s will be replaced by a URL. */
+		$html .= '<p>' . \sprintf( __( '<strong>Tip:</strong> give your application our <a href="%1$s" target="_blank">skills for this plugin</a>. They explain setup, import, display and troubleshooting, so your application knows how this plugin works. Many applications can install them with <code>npx skills add threadi/wp-personio-integration-light</code>, others allow to upload them in their settings.', 'personio-integration-light' ), esc_url( Helper::get_skills_url() ) ) . '</p>';
+
 		// add a note about the permissions and the check before saving.
 		$html .= '<p>' . esc_html__( 'The application acts with the permissions of the user whose access data it uses. The import, the deletion of positions and the log are only available for users who are allowed to manage the settings of WordPress, and the application is asked to get your confirmation before it deletes positions. Templates are only saved after a check, and the application is asked to show you the result before saving it. Templates saved this way can be reset here at any time.', 'personio-integration-light' ) . '</p>';
 		return $html;
