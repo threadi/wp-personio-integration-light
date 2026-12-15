@@ -1121,6 +1121,12 @@ class Admin {
 	public function save_crypt_error( string $code, string $message, array $data ): void {
 		// tell the user if the key is gone: every saved key and token has to be entered again.
 		if ( \in_array( $code, array( 'key_missing', 'key_changed' ), true ) ) {
+			// credentials from constants are not encrypted and therefore not affected.
+			$constants_hint = '';
+			if ( \PersonioIntegrationLight\PersonioIntegration\Api::get_instance()->has_credentials_in_constants() ) {
+				$constants_hint = ' ' . esc_html__( 'The credentials for the Personio API v2 are set via constants and are not affected.', 'personio-integration-light' );
+			}
+
 			$transient_obj = Transients::get_instance()->add();
 			$transient_obj->set_name( 'personio_integration_light_crypt_key_lost' );
 			$transient_obj->set_type( 'error' );
@@ -1128,6 +1134,7 @@ class Admin {
 			$transient_obj->set_message(
 				'<strong>' . esc_html__( 'Personio Integration Light: the encryption key of this website has changed.', 'personio-integration-light' ) . '</strong> '
 				. esc_html__( 'This usually happens after moving the website or replacing the wp-config.php. Saved API tokens can not be read. Please enter them again.', 'personio-integration-light' )
+				. $constants_hint
 			);
 			$transient_obj->save();
 		}

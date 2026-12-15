@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Added option to set the Personio API v2 credentials via the constants PERSONIO_INTEGRATION_LIGHT_CLIENT_ID and PERSONIO_INTEGRATION_LIGHT_API_SECRET
+- Added source of the Personio API v2 credentials to Site Health
+
 ## [6.1.2] - 23.11.2026
 
 ### Changed

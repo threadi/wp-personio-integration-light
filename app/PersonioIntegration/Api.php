@@ -37,6 +37,29 @@ class Api {
 	public const ACCESS_TOKEN_TRANSIENT = 'personio_integration_api_token';
 
 	/**
+	 * Name of the constant for the client ID (e.g., in wp-config.php).
+	 *
+	 * @var string
+	 */
+	public const CLIENT_ID_CONSTANT = 'PERSONIO_INTEGRATION_LIGHT_CLIENT_ID';
+
+	/**
+	 * Name of the constant for the API secret (e.g., in wp-config.php).
+	 *
+	 * @var string
+	 */
+	public const API_SECRET_CONSTANT = 'PERSONIO_INTEGRATION_LIGHT_API_SECRET';
+
+	/**
+	 * Name of the option for the fingerprint of the credentials from constants.
+	 *
+	 * It contains only a hash of the credentials, never the credentials themselves.
+	 *
+	 * @var string
+	 */
+	public const CONSTANTS_FINGERPRINT_OPTION = 'personio_integration_light_api_constants_fingerprint';
+
+	/**
 	 * Instance of this object.
 	 *
 	 * @var ?Api
@@ -78,6 +101,12 @@ class Api {
 		// use option hooks.
 		add_action( 'update_option_personioIntegrationApiSecret', array( $this, 'check_for_api_support' ), 10, 2 );
 
+		// react to added, changed or removed credentials in constants.
+		add_action( 'wp_loaded', array( $this, 'sync_credentials_from_constants' ) );
+
+		// show the source of the credentials in Site Health.
+		add_filter( 'debug_information', array( $this, 'add_debug_info' ), 20 );
+
 		// use our own hooks.
 		add_filter( 'personio_integration_objects_with_db_tables', array( $this, 'add_table' ) );
 		add_filter( 'personio_integration_log_categories', array( $this, 'add_log_category' ) );
@@ -116,6 +145,36 @@ class Api {
 		$api_section->set_callback( array( $this, 'show_api_settings_hint' ) );
 		$api_section->set_hidden( ! \PersonioIntegrationLight\PersonioIntegration\Imports\Api::get_instance()->is_enabled() );
 
+		// add the fields for the credentials only if they are not set via constants.
+		// If they are registered, saving the settings would overwrite the stored secret with an empty value.
+		if ( ! $this->has_credentials_in_constants() ) {
+			$this->add_credential_settings( $settings_obj, $api_section );
+		}
+
+		// get the hidden section.
+		$hidden = Settings::get_instance()->get_hidden_section();
+
+		// bail if a hidden section does not exist.
+		if ( ! $hidden instanceof Section ) {
+			return;
+		}
+
+		// add setting.
+		$setting = $settings_obj->add_setting( 'personioIntegrationEnableApiAccessToken' );
+		$setting->set_section( $hidden );
+		$setting->set_type( 'integer' );
+		$setting->set_default( 0 );
+	}
+
+	/**
+	 * Add the settings for client ID and API secret.
+	 *
+	 * @param \easySettingsForWordPress\Settings $settings_obj The settings object.
+	 * @param Section                            $api_section  The section for the API settings.
+	 *
+	 * @return void
+	 */
+	private function add_credential_settings( \easySettingsForWordPress\Settings $settings_obj, Section $api_section ): void {
 		// add setting.
 		$setting = $settings_obj->add_setting( 'personioIntegrationClientId' );
 		$setting->set_section( $api_section );
@@ -147,20 +206,6 @@ class Api {
 			$field->set_delete_option_label( __( 'Remove access token', 'personio-integration-light' ) );
 		}
 		$setting->set_field( $field );
-
-		// get the hidden section.
-		$hidden = Settings::get_instance()->get_hidden_section();
-
-		// bail if a hidden section does not exist.
-		if ( ! $hidden instanceof Section ) {
-			return;
-		}
-
-		// add setting.
-		$setting = $settings_obj->add_setting( 'personioIntegrationEnableApiAccessToken' );
-		$setting->set_section( $hidden );
-		$setting->set_type( 'integer' );
-		$setting->set_default( 0 );
 	}
 
 	/**
@@ -169,6 +214,13 @@ class Api {
 	 * @return void
 	 */
 	public function show_api_settings_hint(): void {
+		// show only a hint if the credentials are set via constants.
+		if ( $this->has_credentials_in_constants() ) {
+			/* translators: %1$s and %2$s will be replaced by the names of the constants. */
+			echo '<p>' . wp_kses_post( \sprintf( __( 'The credentials for the Personio API v2 are set via the constants <code>%1$s</code> and <code>%2$s</code>, e.g. in your <em>wp-config.php</em>. To change them, edit these constants.', 'personio-integration-light' ), self::CLIENT_ID_CONSTANT, self::API_SECRET_CONSTANT ) ) . '</p>';
+			return;
+		}
+
 		if ( empty( get_option( 'personioIntegrationLoginUrl' ) ) ) {
 			/* translators: %1$s will be replaced by a URL. */
 			echo '<p>' . wp_kses_post( \sprintf( __( 'You can find this information in your Personio account (opens in a new window) under Marketplace > Integrations. For more information, take a look at the <a href="%1$s">Personio documentation about API credentials</a>.', 'personio-integration-light' ), esc_url( Helper::get_personio_api_documentation_url() ) ) ) . '</p>';
@@ -185,7 +237,177 @@ class Api {
 	 * @return bool
 	 */
 	public function is_credential_prepared(): bool {
-		return ! empty( get_option( 'personioIntegrationClientId' ) ) && ! empty( get_option( 'personioIntegrationApiSecret' ) );
+		return '' !== $this->get_client_id() && '' !== $this->get_api_secret();
+	}
+
+	/**
+	 * Return whether the credentials are set via constants (e.g., in wp-config.php).
+	 *
+	 * Both constants must be set and not empty. Otherwise, the credentials from the settings are used.
+	 *
+	 * @return bool
+	 */
+	public function has_credentials_in_constants(): bool {
+		return '' !== $this->get_constant_value( self::CLIENT_ID_CONSTANT ) && '' !== $this->get_constant_value( self::API_SECRET_CONSTANT );
+	}
+
+	/**
+	 * Return the client ID for the Personio API v2.
+	 *
+	 * The value from the constant has priority over the value from the settings.
+	 *
+	 * @return string
+	 */
+	public function get_client_id(): string {
+		if ( $this->has_credentials_in_constants() ) {
+			return $this->get_constant_value( self::CLIENT_ID_CONSTANT );
+		}
+
+		$client_id = get_option( 'personioIntegrationClientId' );
+		return \is_string( $client_id ) ? $client_id : '';
+	}
+
+	/**
+	 * Return the API secret for the Personio API v2.
+	 *
+	 * The value from the constant has priority over the value from the settings.
+	 *
+	 * @return string
+	 */
+	public function get_api_secret(): string {
+		if ( $this->has_credentials_in_constants() ) {
+			return $this->get_constant_value( self::API_SECRET_CONSTANT );
+		}
+
+		$api_secret = get_option( 'personioIntegrationApiSecret' );
+		return \is_string( $api_secret ) ? $api_secret : '';
+	}
+
+	/**
+	 * Return the trimmed string value of the given constant or an empty string if it is not set.
+	 *
+	 * @param string $name The name of the constant.
+	 *
+	 * @return string
+	 */
+	private function get_constant_value( string $name ): string {
+		// bail if the constant is not set.
+		if ( ! \defined( $name ) ) {
+			return '';
+		}
+
+		// get the value.
+		$value = \constant( $name );
+
+		// bail if the value is not a string.
+		if ( ! \is_string( $value ) ) {
+			return '';
+		}
+
+		// return the trimmed value.
+		return trim( $value );
+	}
+
+	/**
+	 * Compare the credentials from constants with the last known ones and react to changes.
+	 *
+	 * Without constants, the access token is requested if the API secret is saved in the settings.
+	 * With constants, this never happens, so we check here on each request whether the constants
+	 * have been added, changed or removed. Only a hash of the credentials is saved for this.
+	 *
+	 * @return void
+	 */
+	public function sync_credentials_from_constants(): void {
+		// get the fingerprint of the actual credentials from constants.
+		$fingerprint = $this->has_credentials_in_constants() ? hash( 'sha256', $this->get_client_id() . '|' . $this->get_api_secret() ) : '';
+
+		// get the last known fingerprint.
+		$saved_fingerprint = get_option( self::CONSTANTS_FINGERPRINT_OPTION, false );
+
+		// if the option does not exist and no constants are used, save it as an autoloaded option to prevent a DB query on each request.
+		if ( false === $saved_fingerprint && '' === $fingerprint ) {
+			add_option( self::CONSTANTS_FINGERPRINT_OPTION, '', '', true );
+			return;
+		}
+
+		// bail if nothing has been changed.
+		if ( $fingerprint === $saved_fingerprint ) {
+			return;
+		}
+
+		// save the new state first, so this runs only once for each change.
+		update_option( self::CONSTANTS_FINGERPRINT_OPTION, $fingerprint, true );
+
+		// the access token belongs to the old credentials: revoke and remove it.
+		$this->delete_access_token();
+		delete_transient( self::ACCESS_TOKEN_TRANSIENT );
+
+		// remove the header for the revoke request, so it does not affect other requests in this request.
+		remove_filter( 'personio_integration_light_request_header', array( $this, 'set_api_request_header' ) );
+
+		// get the schedule object.
+		$schedule_obj = new ApiAccessToken();
+
+		// if no credentials are usable anymore or the API import is not enabled, disable the schedule.
+		if ( ! $this->is_credential_prepared() || ! \PersonioIntegrationLight\PersonioIntegration\Imports\Api::get_instance()->is_enabled() ) {
+			$schedule_obj->delete();
+			update_option( 'personioIntegrationEnableApiAccessToken', 0 );
+			return;
+		}
+
+		// log this event.
+		Log::get_instance()->add( '' !== $fingerprint ? __( 'The credentials for the Personio API v2 from constants have been changed. A new access token will be requested.', 'personio-integration-light' ) : __( 'The credentials for the Personio API v2 are no longer set via constants. The credentials from the settings will be used.', 'personio-integration-light' ), 'success', 'api' );
+
+		// enable the schedule settings.
+		update_option( 'personioIntegrationEnableApiAccessToken', 1 );
+
+		// install the schedule to update the token daily.
+		$schedule_obj->install();
+
+		// get the access token.
+		$this->get_access_token();
+
+		// remove the header for the token request, so it does not affect other requests in this request (e.g., an import via cron).
+		remove_filter( 'personio_integration_light_request_header', array( $this, 'set_api_request_header_for_bearer_update' ) );
+	}
+
+	/**
+	 * Add the source of the API credentials to the Site Health debug information.
+	 *
+	 * The credentials themselves are never shown.
+	 *
+	 * @param array<string,mixed> $debug_information List of debug information for the actual project.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function add_debug_info( array $debug_information ): array {
+		// get our section.
+		$section = $debug_information['personio-integration-light'] ?? null;
+
+		// bail if our section does not exist.
+		if ( ! \is_array( $section ) || ! isset( $section['fields'] ) || ! \is_array( $section['fields'] ) ) {
+			return $debug_information;
+		}
+
+		// get the source.
+		$source = __( 'not set', 'personio-integration-light' );
+		if ( $this->has_credentials_in_constants() ) {
+			$source = __( 'constants', 'personio-integration-light' );
+		} elseif ( $this->is_credential_prepared() ) {
+			$source = __( 'settings', 'personio-integration-light' );
+		}
+
+		// add the entry.
+		$section['fields']['personioIntegrationApiCredentialsSource'] = array(
+			'label' => __( 'Source of API v2 credentials', 'personio-integration-light' ),
+			'value' => $source,
+		);
+
+		// save the changed section.
+		$debug_information['personio-integration-light'] = $section;
+
+		// return the resulting list.
+		return $debug_information;
 	}
 
 	/**
@@ -218,8 +440,8 @@ class Api {
 
 		// collect the post-data for this request.
 		$post_data = array(
-			'client_id'     => get_option( 'personioIntegrationClientId' ),
-			'client_secret' => get_option( 'personioIntegrationApiSecret' ),
+			'client_id'     => $this->get_client_id(),
+			'client_secret' => $this->get_api_secret(),
 			'grant_type'    => 'client_credentials',
 		);
 
@@ -423,6 +645,11 @@ class Api {
 	 * @return void
 	 */
 	public function check_for_api_support( string $old_value, string $new_value ): void {
+		// bail if the credentials are set via constants: the value in the settings is not used then.
+		if ( $this->has_credentials_in_constants() ) {
+			return;
+		}
+
 		// bail if the value has not been changed.
 		if ( GetDecryptValue::get_with_context( $new_value, 'personioIntegrationApiSecret' ) === $old_value ) {
 			return;

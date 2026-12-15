@@ -114,6 +114,10 @@ This is supported by the Pro version of the plugin since version 2.0.0. You can 
 
 No, this plugin does not set cookies, nor does it load data externally within the front end of the website. The exception is when images and videos are embedded in the job descriptions coming from Personio. In this case, please check to what extent this affects the privacy of your own website.
 
+= Can I set the credentials for the Personio API v2 via constants? =
+
+Yes. Set the constants PERSONIO_INTEGRATION_LIGHT_CLIENT_ID and PERSONIO_INTEGRATION_LIGHT_API_SECRET, e.g. in your wp-config.php. You can find more information [here](https://github.com/threadi/wp-personio-integration-light/blob/master/doc/api_constants.md).
+
 = Is this plugin GPRD-compatible? =
 
 Yes, it is without any further settings.
