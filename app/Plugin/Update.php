@@ -130,6 +130,9 @@ class Update {
 			if ( version_compare( $db_plugin_version, '6.1.0', '<' ) ) {
 				$this->version610();
 			}
+
+			// move encrypted values to the format of the crypt library in use (since its version 4.3.0).
+			$this->reencrypt_values_once();
 		} catch ( \Throwable $e ) {
 			// log the error.
 			/* translators: %1$s will be replaced by the error message. */
@@ -349,6 +352,44 @@ class Update {
 	 */
 	private function version610(): void {
 		$this->bind_encrypted_values_to_context();
+	}
+
+	/**
+	 * Move the encrypted values of this plugin to the format of the crypt library in use.
+	 *
+	 * Since version 4.3.0, the library writes every value with a header, which names its format and its key. Values
+	 * of older versions stay readable, but only values in the new format tell which key they belong to - e.g. after
+	 * the key got lost. This runs only once, as soon as the library supports it, also if the update routine is run
+	 * for multiple versions.
+	 *
+	 * @return void
+	 */
+	private function reencrypt_values_once(): void {
+		// bail if this has been done already.
+		if ( 1 === absint( get_option( 'personio_integration_crypt_values_reencrypted' ) ) ) {
+			return;
+		}
+
+		// get the crypt object.
+		$crypt = Crypt::get_instance();
+
+		// bail if the library does not support it (yet).
+		if ( ! $crypt->is_key_rotation_supported() ) {
+			return;
+		}
+
+		// move the values.
+		$result = $crypt->reencrypt_values();
+
+		// bail if a value could not be moved: it stays readable, and this is tried again with the next update.
+		if ( ! empty( $result['failed'] ) ) {
+			/* translators: %1$s will be replaced by a list of names. */
+			Log::get_instance()->add( \sprintf( __( 'These encrypted values could not be moved to the current format: %1$s. They stay readable as they are.', 'personio-integration-light' ), '<code>' . esc_html( implode( ', ', $result['failed'] ) ) . '</code>' ), 'error', 'system' );
+			return;
+		}
+
+		// mark this as done.
+		update_option( 'personio_integration_crypt_values_reencrypted', 1 );
 	}
 
 	/**

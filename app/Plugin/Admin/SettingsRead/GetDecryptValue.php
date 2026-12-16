@@ -70,14 +70,25 @@ class GetDecryptValue {
 		}
 
 		// decrypt the value with its context.
-		$plain = Crypt::get_instance()->decrypt( $value, $context );
+		$plain = Crypt::get_instance()->decrypt_or_error( $value, $context );
 
-		// bail if this was successful or no context has been used.
-		if ( '' !== $plain || '' === $context ) {
+		// return the value if this was successful.
+		if ( \is_string( $plain ) ) {
 			return $plain;
 		}
 
 		// transition: the value has been encrypted before the context existed and has not been converted yet.
-		return Crypt::get_instance()->decrypt( $value );
+		if ( '' !== $context ) {
+			$plain_without_context = Crypt::get_instance()->decrypt_or_error( $value );
+			if ( \is_string( $plain_without_context ) ) {
+				return $plain_without_context;
+			}
+		}
+
+		// remember that this value could not be read, e.g. to show a hint on its setting.
+		Crypt::get_instance()->add_unreadable_context( $context, $plain );
+
+		// return an empty string, as before.
+		return '';
 	}
 }

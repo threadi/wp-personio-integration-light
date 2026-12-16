@@ -105,7 +105,13 @@ Tabs under **Positions > Settings**:
 
 **"The position cannot be reached on the Personio career page"** - enable the extension *Availability*: it checks every position on the career page and marks unavailable ones in the list under *Positions*.
 
-**"Settings for API v2 are gone" / "API v2 credentials cannot be read"** - after moving the site or replacing `wp-config.php`, the encryption key may have changed; the plugin shows a notice and the credentials must be entered again. If the credentials are set as constants in `wp-config.php` (`PERSONIO_INTEGRATION_LIGHT_CLIENT_ID`, `PERSONIO_INTEGRATION_LIGHT_API_SECRET`), the fields are hidden on purpose and a hint names the constants.
+**"Settings for API v2 are gone" / "API v2 credentials cannot be read" / "the encryption key has changed"** - saved API v2 credentials are encrypted with a key, which is usually stored in `wp-config.php` (line `define( 'PERSONIO_INTEGRATION_LIGHT_HASH', … );`). Moving the site, a deployment or a restored backup can replace this file. The values are not deleted; there are two ways, and the user must choose **only one**:
+1. Restore the former line from a backup of the old `wp-config.php` - the values are readable again.
+2. Or enter the credentials again. Afterward the former line must not be restored, as it would make the new values unreadable.
+
+*Tools > Site Health* shows where the key is stored (test "Encryption key of Personio Integration Light"). If the credentials are set as constants in `wp-config.php` (`PERSONIO_INTEGRATION_LIGHT_CLIENT_ID`, `PERSONIO_INTEGRATION_LIGHT_API_SECRET`), they need no key, and the fields are hidden on purpose. The place of the key can be chosen with constants, see https://github.com/threadi/wp-personio-integration-light/blob/master/doc/encryption.md - only for people who know their hosting: a new place means a new key.
+
+**"We are going to move the website"** - remind them to take the line `define( 'PERSONIO_INTEGRATION_LIGHT_HASH', … );` (and, with Pro, `PERSONIO_INTEGRATION_PRO_HASH`) from the old `wp-config.php` to the new one, or to check *Tools > Site Health* for the place of the key before moving.
 
 **"Something looks wrong in the layout"** - check the templates under *Positions > Settings > Templates* and whether the theme has its own copies of the templates (folder `personio-integration-light/` in the theme). With a block theme, the templates *Archive Positions* and *Single Position* can be edited in the site editor.
 
@@ -151,7 +157,7 @@ Abilities which change something support `dry_run`: call them with `dry_run: tru
 
 **Don't**
 
-- Ask the user to paste API credentials (Client ID, access token) into the chat. They are entered in the settings or set as constants in `wp-config.php`.
+- Ask the user to paste API credentials (Client ID, access token) or the encryption key into the chat. They are entered in the settings or set as constants in `wp-config.php`.
 - Delete positions or reset the plugin without asking. Name what would be removed and wait for agreement.
 - Tell the user to edit positions in WordPress - the next import overwrites them - or to edit the PHP files of the plugin (updates overwrite them). Templates can be overridden in the theme.
 - Recommend the API v2 import for a productive website.

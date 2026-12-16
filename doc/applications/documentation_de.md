@@ -39,6 +39,17 @@ Beide Angaben sind notwendig um Bewerbungen an Personio zu übermitteln. Die Ang
 
 Im Wordpress-Backend unter Stellen > Bewerbungen > Bewerbungen muss bei einem der Felder "_Bewerbung in Listen-Ansicht_" bzw. "_Bewerbung in Detail-Ansicht_" der Wert "_Bewerbungsformular anzeigen_" ausgewählt werden.
 
+### Zugangsdaten als Konstanten
+
+Statt der Felder können die Zugangsdaten der Recruiting API v1 für das Haupt-Personio-Konto als Konstanten hinterlegt werden, z.B. in der _wp-config.php_. Die Felder werden dann ausgeblendet.
+
+```
+define( 'PERSONIO_INTEGRATION_PRO_COMPANY_ID', 'deine-company-id' );
+define( 'PERSONIO_INTEGRATION_PRO_ACCESS_TOKEN', 'dein-access-token' );
+```
+
+Beide Konstanten müssen gesetzt und dürfen nicht leer sein. Werte aus Konstanten werden nicht in der Datenbank gespeichert und hängen nicht vom Verschlüsselungsschlüssel ab (siehe [Verschlüsselung](../encryption_de.md)).
+
 ### Optionales
 
 Im Wordpress-Backend unter Stellen > Bewerbungen > Export-Einstellungen gibt es folgende weitere Felder:

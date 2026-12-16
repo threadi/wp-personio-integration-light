@@ -122,4 +122,50 @@ class Cli {
 		 */
 		do_action( 'personio_integration_installer' );
 	}
+
+	/**
+	 * Replace the encryption key of Personio Integration Light by a new one.
+	 *
+	 * Every value encrypted by Personio Integration Light is moved to the new key. The former key is only
+	 * discarded, if every value has been moved. Needs version 4.3.0 or newer of the library "Crypt for WordPress".
+	 * The key of Personio Integration Pro is not changed.
+	 *
+	 * [--yes]
+	 * : Answer yes to the confirmation message.
+	 *
+	 * @since 6.2.0
+	 *
+	 * @param array<int,string>    $arguments List of arguments.
+	 * @param array<string,string> $options   List of options.
+	 *
+	 * @return void
+	 * @noinspection PhpUnused
+	 * @noinspection PhpUnusedParameterInspection
+	 */
+	public function rotate_key( array $arguments = array(), array $options = array() ): void {
+		// get the crypt object.
+		$crypt_obj = Crypt::get_instance();
+
+		// bail if the library does not support the rotation.
+		if ( ! $crypt_obj->is_key_rotation_supported() ) {
+			\WP_CLI::error( 'The rotation of the key needs version 4.3.0 or newer of the library "Crypt for WordPress".' );
+		}
+
+		// ask for confirmation.
+		\WP_CLI::confirm( \sprintf( 'Replace the encryption key of Personio Integration Light on %s? Backups made before cannot be read with the new key.', home_url() ), $options );
+
+		// run the rotation.
+		$result = $crypt_obj->rotate_key();
+
+		// show the error.
+		if ( $result instanceof \WP_Error ) {
+			\WP_CLI::error( $result->get_error_message() . ' (' . implode( ', ', $result->get_error_codes() ) . ')' );
+		}
+
+		// log this event.
+		Log::get_instance()->add( __( 'The encryption key of Personio Integration Light has been replaced via WP CLI.', 'personio-integration-light' ), 'success', 'system' );
+
+		// show success.
+		\WP_CLI::success( 'The encryption key has been replaced and every value has been moved to it.' );
+	}
 }

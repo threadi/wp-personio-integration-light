@@ -11,6 +11,8 @@ namespace PersonioIntegrationLight\Plugin\Admin;
 \defined( 'ABSPATH' ) || exit;
 
 use PersonioIntegrationLight\Helper;
+use PersonioIntegrationLight\Plugin\Crypt;
+use PersonioIntegrationLight\Plugin\Crypt_Key_Report;
 use PersonioIntegrationLight\Plugin\Schedules\Import;
 use PersonioIntegrationLight\Plugin\Settings;
 use WP_REST_Server;
@@ -194,8 +196,43 @@ class Site_Health {
 			);
 		}
 
+		// add the check for the encryption key.
+		$statuses['direct']['personio_integration_light_crypt_key'] = array(
+			'label' => __( 'Encryption key of Personio Integration Light', 'personio-integration-light' ),
+			'test'  => array( $this, 'crypt_key_check' ),
+		);
+
 		// return the statuses.
 		return $statuses;
+	}
+
+	/**
+	 * Return the result of the check for the encryption key of this plugin.
+	 *
+	 * Shows where the key is stored and what to keep when the website is moved. This is only a lookup:
+	 * no key is generated or saved.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function crypt_key_check(): array {
+		// get the crypt object.
+		$crypt_obj = Crypt::get_instance();
+
+		// return the result.
+		return Crypt_Key_Report::get_site_health_result(
+			array(
+				'plugin_name'      => __( 'Personio Integration Light', 'personio-integration-light' ),
+				'test'             => 'personio_integration_light_crypt_key',
+				'place_constant'   => Crypt::PLACE_CONSTANT,
+				'setting_constant' => Crypt::PLACE_SETTING_CONSTANT,
+				'key_constant'     => $crypt_obj->get_key_constant(),
+				'key_in_use'       => $crypt_obj->is_key_in_use(),
+				'key_place'        => $crypt_obj->is_key_in_use() ? $crypt_obj->get_key_place() : '',
+				'plugin_file'      => WP_PERSONIO_INTEGRATION_PLUGIN,
+				'affected'         => __( 'Without the key, the saved credentials for the Personio API v2 cannot be read anymore. They can also be set as constants, which need no key.', 'personio-integration-light' ),
+				'not_in_use'       => __( 'The key is created as soon as credentials for the Personio API v2 are saved in the settings. Credentials set as constants need no key.', 'personio-integration-light' ),
+			)
+		);
 	}
 
 	/**
@@ -231,6 +268,20 @@ class Site_Health {
 			// add it to the list.
 			$debug_information['personio-integration-light']['fields'][ $setting->get_name() ] = $entry;
 		}
+
+		// add the place of the encryption key and the source of the library. The key itself is never shown.
+		$crypt_obj = Crypt::get_instance();
+		$place     = $crypt_obj->is_key_in_use() ? $crypt_obj->get_key_place() : '';
+		$debug_information['personio-integration-light']['fields']['personioIntegrationCryptKeyPlace'] = array(
+			'label' => __( 'Place of the encryption key', 'personio-integration-light' ),
+			'value' => '' !== $place ? $place : __( 'none', 'personio-integration-light' ),
+		);
+
+		// add the source of the crypt library.
+		$debug_information['personio-integration-light']['fields']['personioIntegrationCryptLibrary'] = array(
+			'label' => __( 'Encryption library loaded from', 'personio-integration-light' ),
+			'value' => Crypt_Key_Report::get_library_source(),
+		);
 
 		// return the resulting list of debug information.
 		return $debug_information;

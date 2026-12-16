@@ -7,6 +7,16 @@
 - Added option to set the Personio API v2 credentials via the constants PERSONIO_INTEGRATION_LIGHT_CLIENT_ID and PERSONIO_INTEGRATION_LIGHT_API_SECRET
 - Added source of the Personio API v2 credentials to Site Health
 - Added skills for AI assistants of site operators and a hint for them in the settings for abilities
+- Added option to choose the place of the encryption key via the constants PERSONIO_INTEGRATION_LIGHT_CRYPT_PLACE and PERSONIO_INTEGRATION_LIGHT_CRYPT_PLACE_SETTING, and the filter "personio_integration_light_crypt_config"
+- Added check in Site Health, which shows where the encryption key is stored and what to keep when the website is moved
+- Added hint in the settings for API v2 if saved credentials cannot be read anymore
+- Added WP CLI command "wp personio rotate_key" to replace the encryption key (needs version 4.3.0 of Crypt for WordPress)
+- Added documentation about the encryption and its key (doc/encryption.md)
+
+### Changed
+
+- Better notice if the encryption key has changed: it explains how to restore the former key or to enter the credentials again
+- Prepared the usage of version 4.3.0 of Crypt for WordPress: precise errors for unreadable values and moving of existing values to its new format
 
 ## [6.1.2] - 23.11.2026
 

@@ -15,6 +15,7 @@ use PersonioIntegrationLight\Log;
 use PersonioIntegrationLight\PersonioIntegration\Imports;
 use PersonioIntegrationLight\PersonioIntegration\Positions;
 use PersonioIntegrationLight\PersonioIntegration\PostTypes\PersonioPosition;
+use PersonioIntegrationLight\Plugin\Crypt;
 use PersonioIntegrationLight\Plugin\Intro;
 use PersonioIntegrationLight\Plugin\License;
 use PersonioIntegrationLight\Plugin\Lock;
@@ -1110,6 +1111,47 @@ class Admin {
 	}
 
 	/**
+	 * Show the hint that the encryption key has changed and how to get the values back.
+	 *
+	 * The values encrypted with the former key are not deleted: restoring the former key makes them readable
+	 * again. Entering them again and restoring the former key afterward would make the new values unreadable,
+	 * so the hint names both ways and that only one of them should be used.
+	 *
+	 * @return void
+	 */
+	private function add_crypt_key_lost_hint(): void {
+		// get the crypt object.
+		$crypt_obj = Crypt::get_instance();
+
+		// bail if the credentials are set via constants: they are not encrypted, and the access token is requested again.
+		// Hint: do not read the encrypted options here, as their decryption would report this error again.
+		if ( \PersonioIntegrationLight\PersonioIntegration\Api::get_instance()->has_credentials_in_constants() ) {
+			return;
+		}
+
+		// collect the message.
+		$message  = '<strong>' . esc_html__( 'Personio Integration Light: the encryption key of this website has changed.', 'personio-integration-light' ) . '</strong> ';
+		$message .= esc_html__( 'This usually happens after moving the website, a deployment or restoring a backup, which replaced the wp-config.php. The saved credentials for the Personio API v2 cannot be read with the new key. Choose one of these ways:', 'personio-integration-light' );
+		$message .= '<ol>';
+		/* translators: %1$s will be replaced by a line of code. */
+		$message .= '<li>' . wp_kses_post( \sprintf( __( 'If you have a backup of your former wp-config.php, restore the line %1$s from it. The saved values are readable again.', 'personio-integration-light' ), '<code>define( \'' . esc_html( $crypt_obj->get_key_constant() ) . '\', … );</code>' ) ) . '</li>';
+		/* translators: %1$s will be replaced by a URL. */
+		$message .= '<li>' . wp_kses_post( \sprintf( __( 'Otherwise enter the credentials <a href="%1$s">in the settings</a> again. Do not restore the former line afterward: the newly entered values could not be read then.', 'personio-integration-light' ), esc_url( Helper::get_settings_url() ) ) ) . '</li>';
+		$message .= '</ol>';
+
+		// add the hint to prevent this in the future.
+		$message .= '<p>' . esc_html__( 'Tip: keep the line with the key when you move the website, or set the credentials as constants. See also the Site Health of WordPress.', 'personio-integration-light' ) . '</p>';
+
+		// save the hint.
+		$transient_obj = Transients::get_instance()->add();
+		$transient_obj->set_name( 'personio_integration_light_crypt_key_lost' );
+		$transient_obj->set_type( 'error' );
+		$transient_obj->set_dismissible_days( 30 );
+		$transient_obj->set_message( $message );
+		$transient_obj->save();
+	}
+
+	/**
 	 * Save any error from the crypt library.
 	 *
 	 * @param string              $code    The error code.
@@ -1119,22 +1161,19 @@ class Admin {
 	 * @return void
 	 */
 	public function save_crypt_error( string $code, string $message, array $data ): void {
-		// tell the user if the key is gone: every saved key and token has to be entered again.
-		if ( \in_array( $code, array( 'key_missing', 'key_changed' ), true ) ) {
-			// credentials from constants are not encrypted and therefore not affected.
-			$constants_hint = '';
-			if ( \PersonioIntegrationLight\PersonioIntegration\Api::get_instance()->has_credentials_in_constants() ) {
-				$constants_hint = ' ' . esc_html__( 'The credentials for the Personio API v2 are set via constants and are not affected.', 'personio-integration-light' );
-			}
+		// tell the user if the key is gone or changed: the values encrypted with the former key cannot be read.
+		if ( \in_array( $code, array( 'key_missing', 'key_changed', 'key_mismatch' ), true ) ) {
+			$this->add_crypt_key_lost_hint();
+		}
 
+		// tell the user if the key exists, but cannot be loaded right now (e.g. the Secrets API is not reachable).
+		if ( 'key_unavailable' === $code ) {
 			$transient_obj = Transients::get_instance()->add();
-			$transient_obj->set_name( 'personio_integration_light_crypt_key_lost' );
+			$transient_obj->set_name( 'personio_integration_light_crypt_key_unavailable' );
 			$transient_obj->set_type( 'error' );
-			$transient_obj->set_dismissible_days( 30 );
 			$transient_obj->set_message(
-				'<strong>' . esc_html__( 'Personio Integration Light: the encryption key of this website has changed.', 'personio-integration-light' ) . '</strong> '
-				. esc_html__( 'This usually happens after moving the website or replacing the wp-config.php. Saved API tokens can not be read. Please enter them again.', 'personio-integration-light' )
-				. $constants_hint
+				'<strong>' . esc_html__( 'Personio Integration Light: the encryption key of this website cannot be loaded at the moment.', 'personio-integration-light' ) . '</strong> '
+				. esc_html__( 'Nothing is encrypted or decrypted until it is available again, so the import via API v2 does not work. Check the Site Health of WordPress and the configuration of your hosting.', 'personio-integration-light' )
 			);
 			$transient_obj->save();
 		}

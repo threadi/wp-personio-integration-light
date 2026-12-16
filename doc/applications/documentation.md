@@ -39,6 +39,17 @@ Both details are required to submit applications to Personio. The details for bo
 
 In the WordPress backend under Positions > Applications > Applications, the value "_Display application form_" must be selected for one of the fields "_Application in list view_" or "_Application in detail view_".
 
+### Credentials as constants
+
+Instead of the fields, the credentials of the Recruiting API v1 for the main Personio account can be set as constants, e.g. in the _wp-config.php_. The fields are hidden then.
+
+```
+define( 'PERSONIO_INTEGRATION_PRO_COMPANY_ID', 'your-company-id' );
+define( 'PERSONIO_INTEGRATION_PRO_ACCESS_TOKEN', 'your-access-token' );
+```
+
+Both constants must be set and not empty. Values from constants are not saved in the database and do not depend on the encryption key (see [Encryption](../encryption.md)).
+
 ### Optional
 
 In the WordPress backend under Positions > Applications > Export Settings there are the following additional fields:

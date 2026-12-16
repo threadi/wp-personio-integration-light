@@ -221,6 +221,9 @@ class Api {
 			return;
 		}
 
+		// show a warning if a saved credential could not be decrypted (e.g. after the loss of the encryption key).
+		$this->show_unreadable_credentials_hint();
+
 		if ( empty( get_option( 'personioIntegrationLoginUrl' ) ) ) {
 			/* translators: %1$s will be replaced by a URL. */
 			echo '<p>' . wp_kses_post( \sprintf( __( 'You can find this information in your Personio account (opens in a new window) under Marketplace > Integrations. For more information, take a look at the <a href="%1$s">Personio documentation about API credentials</a>.', 'personio-integration-light' ), esc_url( Helper::get_personio_api_documentation_url() ) ) ) . '</p>';
@@ -229,6 +232,29 @@ class Api {
 
 		/* translators: %1$s will be replaced by a URL. */
 		echo '<p>' . wp_kses_post( \sprintf( __( 'You can find this information <a href="%1$s" target="_blank">in your Personio account (open in a new window)</a> under Marketplace > Integrations. For more information, take a look at the <a href="%2$s">Personio documentation about API credentials</a>.', 'personio-integration-light' ), esc_url( Personio_Accounts::get_instance()->get_personio_api_management_url() ), esc_url( Helper::get_personio_api_documentation_url() ) ) ) . '</p>';
+	}
+
+	/**
+	 * Show a warning if a saved credential could not be decrypted.
+	 *
+	 * @return void
+	 */
+	private function show_unreadable_credentials_hint(): void {
+		// read the credentials: the read callbacks remember the values, which could not be decrypted.
+		get_option( 'personioIntegrationClientId' );
+		get_option( 'personioIntegrationApiSecret' );
+
+		// get the list of values, which could not be decrypted.
+		$unreadable = array_intersect( array( 'personioIntegrationClientId', 'personioIntegrationApiSecret' ), array_keys( Crypt::get_instance()->get_unreadable_contexts() ) );
+
+		// bail if all values could be read.
+		if ( empty( $unreadable ) ) {
+			return;
+		}
+
+		// show the hint.
+		/* translators: %1$s will be replaced by a line of code. */
+		echo '<div class="notice notice-error inline"><p><strong>' . esc_html__( 'The saved credentials cannot be read anymore.', 'personio-integration-light' ) . '</strong> ' . wp_kses_post( \sprintf( __( 'They have been encrypted with another key than the one of this website - usually after moving the website or replacing the wp-config.php. Either restore the line %1$s from a backup of your former wp-config.php, or enter the credentials again. Do only one of both: after entering them again, the former line would make the new values unreadable.', 'personio-integration-light' ), '<code>define( \'' . esc_html( Crypt::get_instance()->get_key_constant() ) . '\', … );</code>' ) ) . '</p></div>';
 	}
 
 	/**

@@ -120,6 +120,10 @@ No, this plugin does not set cookies, nor does it load data externally within th
 
 Yes. Set the constants PERSONIO_INTEGRATION_LIGHT_CLIENT_ID and PERSONIO_INTEGRATION_LIGHT_API_SECRET, e.g. in your wp-config.php. You can find more information [here](https://github.com/threadi/wp-personio-integration-light/blob/master/doc/api_constants.md).
 
+= After moving my website, the plugin says the encryption key has changed. What can I do? =
+
+Saved credentials for the Personio API v2 are encrypted with a key, which is usually stored in the wp-config.php. If this file has been replaced, restore the line define( 'PERSONIO_INTEGRATION_LIGHT_HASH', … ); from a backup of your former wp-config.php - or enter the credentials again. Do only one of both. Before a move, check under Tools > Site Health where the key is stored. More information [here](https://github.com/threadi/wp-personio-integration-light/blob/master/doc/encryption.md).
+
 = Is this plugin GPRD-compatible? =
 
 Yes, it is without any further settings.

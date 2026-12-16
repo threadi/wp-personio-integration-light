@@ -293,6 +293,7 @@ class Uninstaller {
 			'personioIntegrationApiSecret',
 			\PersonioIntegrationLight\PersonioIntegration\Api::CONSTANTS_FINGERPRINT_OPTION,
 			'personio_integration_crypt_context_bound',
+			'personio_integration_crypt_values_reencrypted',
 			'personio_integration_update_running',
 			\PersonioIntegrationLight\PageBuilder\Gutenberg\Template_Styles::OPTION,
 		);
