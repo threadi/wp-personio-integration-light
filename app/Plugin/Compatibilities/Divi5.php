@@ -84,13 +84,13 @@ class Divi5 extends Compatibilities_Base {
 		// check for the theme.
 		$theme = wp_get_theme();
 		if ( 'Divi' === $theme->get( 'Name' ) ) {
-			$version = substr( $theme->get( 'Version' ), 0, 5 );
+			$version = substr( (string) $theme->get( 'Version' ), 0, 5 );
 			return version_compare( $version, '5.0.0', '>=' );
 		}
 
 		// check for the parent theme.
 		if ( $theme->parent() && 'Divi' === $theme->parent()->get( 'Name' ) ) {
-			$version = substr( $theme->parent()->get( 'Version' ), 0, 5 );
+			$version = substr( (string) $theme->parent()->get( 'Version' ), 0, 5 );
 			return version_compare( $version, '5.0.0', '>=' );
 		}
 

@@ -2,6 +2,9 @@ parameters:
   level: 8
   reportUnmatchedIgnoredErrors: false
   ignoreErrors:
+    - '#^Parameter \#1 \$(post|term|user)_id of function delete_(post|term|user)_meta expects int<1, max>#'
+    - '#^Parameter \#[45] \$menu_slug of function add_(sub)?menu_page expects non-falsy-string#'
+    - '#^Parameter \#1 \$taxonomy of function register_taxonomy expects lowercase-string&non-falsy-string#'
     - "#^Unsafe usage of new static#"
     - "#of function absint expects#"
     - "#WPSEO_Options#"

@@ -716,7 +716,7 @@ class Helper {
 	 * @return string
 	 */
 	public static function get_theme_title(): string {
-		return wp_get_theme()->get( 'Name' );
+		return (string) wp_get_theme()->get( 'Name' );
 	}
 
 	/**

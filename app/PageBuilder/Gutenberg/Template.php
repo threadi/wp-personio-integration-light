@@ -215,7 +215,7 @@ class Template {
 		$template_is_from_theme = 'theme' === $this->get_source();
 
 		// get the theme name.
-		$theme_name = wp_get_theme()->get( 'TextDomain' );
+		$theme_name = (string) wp_get_theme()->get( 'TextDomain' );
 
 		// create Block Template  object.
 		$template                 = new WP_Block_Template();

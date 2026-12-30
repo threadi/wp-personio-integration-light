@@ -524,6 +524,17 @@ class Availability extends Extensions_Base {
 	}
 
 	/**
+	 * Return the Personio URL from the attributes of a REST request, set in Personio_Accounts::add_site_health().
+	 *
+	 * @param array<string,mixed> $attributes The attributes of the request.
+	 *
+	 * @return string
+	 */
+	private function get_personio_url_from_attributes( array $attributes ): string {
+		return (string) ( $attributes['args'][0]['personio_url'] ?? '' );
+	}
+
+	/**
 	 * Check the Personio-URL availability.
 	 *
 	 * @param WP_REST_Request $request The request-object.
@@ -532,10 +543,10 @@ class Availability extends Extensions_Base {
 	 */
 	public function url_availability_checks( WP_REST_Request $request ): array {
 		// get attributes to detect the requested Personio URL.
-		$args = $request->get_attributes();
+		$personio_url = $this->get_personio_url_from_attributes( $request->get_attributes() );
 
 		// bail with error if no settings found.
-		if ( empty( $args ) || empty( $args['args'] ) || empty( $args['args'][0]['personio_url'] ) ) {
+		if ( '' === $personio_url ) {
 			return array(
 				'label'       => __( 'Personio URL availability check', 'personio-integration-light' ),
 				'status'      => 'recommended',
@@ -550,7 +561,7 @@ class Availability extends Extensions_Base {
 		}
 
 		// get Personio-object for requested URL.
-		$personio_obj = new Personio( $args['args'][0]['personio_url'] );
+		$personio_obj = new Personio( $personio_url );
 
 		// define default results.
 		$result = array(

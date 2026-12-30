@@ -100,11 +100,11 @@ abstract class PersonioTestCase extends WP_UnitTestCase {
 	public static function set_up_before_class(): void {
 		parent::set_up_before_class();
 
+		// WordPress resets all options after each test class: set the defaults again for each class.
+		\PersonioIntegrationLight\Plugin\Installer::get_instance()->activation();
+
 		// prepare to load just one time.
 		if ( ! did_action('personio_integration_light_test_preparation_loaded') ) {
-			// Plugin initialisieren
-			\PersonioIntegrationLight\Plugin\Installer::get_instance()->activation();
-
 			// run initialization.
 			do_action( 'init' );
 

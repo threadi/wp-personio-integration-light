@@ -138,9 +138,14 @@ Yes, it is without any further settings.
 == Changelog ==
 
 = @@VersionNumber@@ =
-- Set compatibility with WordPress 7.2
-- Enable search in settings
-- Updated dependencies
-- Fixed missing hide of filter title and reset link in Block Editor
+- Added option to set the Personio API v2 credentials via constants
+- Added option to choose the place of the encryption key via constants or filter
+- Added check in Site Health, which shows where the encryption key is stored
+- Added source of the Personio API v2 credentials to Site Health
+- Added hint in the settings if saved API v2 credentials cannot be read anymore
+- Added WP CLI command "wp personio rotate_key" to replace the encryption key
+- Added skills for AI assistants of site operators
+- Better notice if the encryption key has changed, with the ways to solve this
+- Fixed PHP warnings in Site Health
 
 [older changes](https://github.com/threadi/wp-personio-integration-light/blob/master/changelog.md)

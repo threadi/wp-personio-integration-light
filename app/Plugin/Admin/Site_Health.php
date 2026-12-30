@@ -258,6 +258,14 @@ class Site_Health {
 			// mask emails, also in lists of emails.
 			$value = $this->mask_emails( $setting->get_value() );
 
+			// WordPress supports only one level of arrays as value: convert deeper levels to strings.
+			if ( \is_array( $value ) ) {
+				$value = array_map(
+					static fn( mixed $entry ): mixed => \is_array( $entry ) ? (string) wp_json_encode( $entry ) : $entry,
+					$value
+				);
+			}
+
 			// create the entry.
 			$entry = array(
 				'label'   => $setting->get_name(),

@@ -79,7 +79,7 @@ class Templates {
 
 		// our own hooks.
 		add_action( 'personio_integration_get_title', array( $this, 'get_title_template' ), 10, 2 );
-		add_action( 'personio_integration_get_excerpt', array( $this, 'get_excerpt' ), 10, 2 ); // @phpstan-ignore return.void
+		add_action( 'personio_integration_get_excerpt', array( $this, 'get_excerpt' ), 10, 2 ); // @phpstan-ignore phpstanWP.hookCallback.actionReturnValue
 		add_action( 'personio_integration_get_content', array( $this, 'get_content_template' ), 10, 2 ); // @phpstan-ignore return.void
 		add_action( 'personio_integration_get_formular', array( $this, 'get_application_link_template' ), 10, 2 );
 		add_action( 'personio_integration_get_filter', array( $this, 'get_filter_template' ), 10, 2 );

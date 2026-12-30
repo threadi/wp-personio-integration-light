@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [6.2.0] - 04.01.2027
 
 ### Added
 
@@ -10,13 +10,18 @@
 - Added option to choose the place of the encryption key via the constants PERSONIO_INTEGRATION_LIGHT_CRYPT_PLACE and PERSONIO_INTEGRATION_LIGHT_CRYPT_PLACE_SETTING, and the filter "personio_integration_light_crypt_config"
 - Added check in Site Health, which shows where the encryption key is stored and what to keep when the website is moved
 - Added hint in the settings for API v2 if saved credentials cannot be read anymore
-- Added WP CLI command "wp personio rotate_key" to replace the encryption key (needs version 4.3.0 of Crypt for WordPress)
+- Added WP CLI command "wp personio rotate_key" to replace the encryption key
 - Added documentation about the encryption and its key (doc/encryption.md)
 
 ### Changed
 
+- Updated dependencies
 - Better notice if the encryption key has changed: it explains how to restore the former key or to enter the credentials again
-- Prepared the usage of version 4.3.0 of Crypt for WordPress: precise errors for unreadable values and moving of existing values to its new format
+- precise errors for unreadable values and moving of existing values to its new format
+
+### Fixed
+
+- Fixed PHP warnings in Site Health info through settings with nested values
 
 ## [6.1.2] - 23.11.2026
 

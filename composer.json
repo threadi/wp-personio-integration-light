@@ -1,6 +1,6 @@
 {
     "name": "threadi/personio-integration-light",
-    "version": "6.1.2",
+    "version": "6.2.0",
     "description": "This plugin supports the embedding of Personio in WordPress.",
     "authors": [
         {
@@ -62,9 +62,9 @@
     "require": {
         "php": "^8.2",
         "threadi/easy-setup-for-wordpress": "^1.6.1",
-        "threadi/easy-settings-for-wordpress": "^3.10",
-        "threadi/easy-transients-for-wordpress": "^1.4.9",
-        "threadi/crypt-for-wordpress": "^4.2",
+        "threadi/easy-settings-for-wordpress": "^3.12",
+        "threadi/easy-transients-for-wordpress": "^1.5",
+        "threadi/crypt-for-wordpress": "^4.3",
         "threadi/tcp-analyzer": "^1.0.0",
         "ext-simplexml": "*",
         "ext-libxml": "*"
